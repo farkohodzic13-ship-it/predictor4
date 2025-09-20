@@ -1,0 +1,49 @@
+import streamlit as st
+
+st.set_page_config(page_title="Gamble Predictor", page_icon="🎲")
+
+st.title("🎲 Gamble Predictor - Procjena sljedeće boje")
+st.write("Klikni na dugme da dodaš boju. Aplikacija će izračunati šanse za sljedeću kartu.")
+
+# Inicijalizacija sesije
+if "colors" not in st.session_state:
+    st.session_state.colors = []
+if "remaining" not in st.session_state:
+    st.session_state.remaining = 9  # default vrijednost
+
+# Funkcija za izračunavanje vjerovatnoće
+def calc_prob(colors, remaining):
+    total = 52
+    seen = total - remaining
+    k = len(colors)
+    b = colors.count("B")
+
+    p_hat = (1 + b) / (2 + k)
+    black_seen_est = min(26, p_hat * seen)
+    black_left = max(0, 26 - round(black_seen_est))
+
+    P_black = black_left / remaining if remaining > 0 else 0
+    P_red = 1 - P_black if remaining > 0 else 0
+    return P_black, P_red
+
+# Dugmad za dodavanje boja
+col1, col2 = st.columns(2)
+with col1:
+    if st.button("Dodaj CRNU 🖤"):
+        st.session_state.colors.append("B")
+with col2:
+    if st.button("Dodaj CRVENU ❤️"):
+        st.session_state.colors.append("R")
+
+# Input za broj preostalih karata
+st.session_state.remaining = st.number_input("Koliko karata je ostalo do kraja špila?", min_value=1, max_value=52, value=st.session_state.remaining)
+
+# Prikaz zadnjih boja
+st.write("Zadnje boje:", " ".join(st.session_state.colors[-10:]))
+
+# Izračunavanje i prikaz rezultata
+if st.session_state.colors:
+    p_black, p_red = calc_prob(st.session_state.colors, st.session_state.remaining)
+    st.subheader("📊 Procjena šansi za sljedeću kartu:")
+    st.success(f"CRNA 🖤: {p_black*100:.2f}%")
+    st.error(f"CRVENA ❤️: {p_red*100:.2f}%")
